@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi" manifest="cache.appcache">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Nối Thú">
+  <meta name="format-detection" content="telephone=no">
+  <title>Nối Thú Vui Vẻ - Game Cổ Điển</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFE28A'/%3E%3Cellipse cx='32' cy='36' rx='20' ry='17' fill='%23FFB86B' stroke='%233B2B20' stroke-width='3'/%3E%3Ccircle cx='24' cy='34' r='3.5' fill='%233B2B20'/%3E%3Ccircle cx='40' cy='34' r='3.5' fill='%233B2B20'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <div id="topbar">
+      <div class="hud-left">
+        <button id="btnHome" class="icon-btn" type="button" aria-label="Menu" title="Menu">
+          <span class="btn-icon icon-home"></span>
+        </button>
+        <div class="stat-pill">
+          <span class="stat-lbl">Màn</span>
+          <span id="hudLevel" class="stat-val">1</span>
+          <span id="hudGravity" class="stat-sub">Đứng yên</span>
+        </div>
+        <div class="stat-pill score-pill">
+          <span class="stat-lbl">Điểm</span>
+          <span id="hudScore" class="stat-val">0</span>
+          <span id="comboBadge" class="combo-badge hidden">x2</span>
+        </div>
+      </div>
+
+      <div id="timerWrap" class="timer-wrap">
+        <div id="timerBar" class="timer-bar"></div>
+        <span id="timerText" class="timer-text">04:00</span>
+      </div>
+
+      <div class="hud-right">
+        <button id="btnHint" class="action-pill hint-btn" type="button" title="Gợi ý">
+          <span class="btn-icon icon-bulb"></span>
+          <span class="btn-lbl">Gợi ý</span>
+          <span id="hintCount" class="badge-num">5</span>
+        </button>
+        <button id="btnShuffle" class="action-pill shuffle-btn" type="button" title="Đảo hình">
+          <span class="btn-icon icon-shuffle"></span>
+          <span class="btn-lbl">Đảo</span>
+          <span id="shuffleCount" class="badge-num">3</span>
+        </button>
+        <button id="btnSound" class="icon-btn" type="button" aria-label="Âm thanh" title="Âm thanh">
+          <span id="soundIcon" class="btn-icon icon-sound-on"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Board Container -->
+    <div id="boardArea">
+      <div id="boardFrame">
+        <div id="boardInner">
+          <div id="tileLayer"></div>
+          <canvas id="lineCanvas"></canvas>
+          <div id="toast" class="toast hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start / Menu Overlay -->
+    <div id="startModal" class="modal-backdrop">
+      <div class="menu-card">
+        <div class="menu-icons-row" id="menuIconsRow"></div>
+        <h1 class="menu-title">Nối Thú Vui Vẻ</h1>
+        <div class="menu-subtitle">Tìm và nối 2 con thú giống nhau (tối đa 2 khúc gấp)</div>
+
+        <div class="menu-section">
+          <div class="menu-label">Chọn bảng chơi</div>
+          <div class="seg-row">
+            <button id="optEasy" class="seg-btn active" type="button">
+              <span class="seg-main">Dễ (6×8)</span>
+              <span class="seg-sub">Ô to dễ nhìn</span>
+            </button>
+            <button id="optMedium" class="seg-btn" type="button">
+              <span class="seg-main">Vừa (8×12)</span>
+              <span class="seg-sub">Cổ điển</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <div class="menu-label">Chế độ thời gian</div>
+          <div class="seg-row">
+            <button id="optRelax" class="seg-btn active" type="button">
+              <span class="seg-main">Thư giãn</span>
+              <span class="seg-sub">Không giới hạn</span>
+            </button>
+            <button id="optTimed" class="seg-btn" type="button">
+              <span class="seg-main">Thử thách</span>
+              <span class="seg-sub">Có đồng hồ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="best-row">Kỷ lục: <b id="menuBestScore">0</b> điểm</div>
+
+        <button id="btnPlay" class="big-play-btn" type="button">Chơi ngay!</button>
+      </div>
+    </div>
+
+    <!-- Level Clear Modal -->
+    <div id="winModal" class="modal-backdrop hidden">
+      <div class="popup-card">
+        <div class="popup-stars">
+          <span class="star-svg"></span>
+          <span class="star-svg star-mid"></span>
+          <span class="star-svg"></span>
+        </div>
+        <div id="winTitle" class="popup-title win-title">Giỏi quá! Qua màn 1!</div>
+        <div id="winDesc" class="popup-desc">Màn tiếp theo: Các ô sẽ rơi xuống dưới</div>
+        <div class="popup-score">Điểm hiện tại: <b id="winScore">0</b></div>
+        <div class="popup-actions">
+          <button id="btnWinMenu" class="popup-btn secondary-btn" type="button">Menu</button>
+          <button id="btnNextLevel" class="popup-btn primary-btn" type="button">Màn tiếp theo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="loseModal" class="modal-backdrop hidden">
+      <div class="popup-card">
+        <div class="popup-title lose-title">Hết giờ mất rồi!</div>
+        <div class="popup-desc">Không sao, mình thử lại nhé!</div>
+        <div class="popup-score">Điểm: <b id="loseScore">0</b> • Kỷ lục: <b id="loseBest">0</b></div>
+        <div class="popup-actions">
+          <button id="btnLoseMenu" class="popup-btn secondary-btn" type="button">Menu</button>
+          <button id="btnRetry" class="popup-btn primary-btn" type="button">Chơi lại</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Startup Splash Screen -->
+    <div id="splashScreen" class="splash-screen">
+      <div class="splash-inner">
+        <div class="splash-photo-wrap">
+          <div class="splash-polaroid">
+            <img src="assets/splash.jpg" alt="Công chúa nhỏ" class="splash-photo">
+          </div>
+        </div>
+        <div class="splash-content">
+          <div class="splash-app-title">Nối Thú Vui Vẻ</div>
+          <div class="splash-note-card">
+            <div class="splash-note-tape"></div>
+            <div class="splash-message">con gái chơi vui vẻ nhé!<br>Chơi ít thôi không chú cắt game đó nhá</div>
+          </div>
+          <button id="btnStartSplash" class="big-play-btn splash-start-btn" type="button">Vào chơi thôi!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optional debug bar (?debug=1) -->
+    <div id="debugLog" class="debug-log hidden"></div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

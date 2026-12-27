@@ -1,0 +1,15 @@
+CACHE MANIFEST
+# Noi Thu Vui Ve - Offline cache for iPad mini 1 (iOS 9.3.x)
+# Version: v2-splash-20261227
+
+CACHE:
+./
+index.html
+style.css
+icons.js
+app.js
+assets/splash.jpg
+assets/icon-180.png
+
+NETWORK:
+*
