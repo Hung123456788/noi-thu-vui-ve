@@ -264,8 +264,9 @@
       return;
     }
     ensureAudio();
+    // Pause BGM briefly during match pop to prevent audio spike on A5 chip
     state.bgmTimer = setInterval(function () {
-      if (!state.musicOn || !state.bgmActive || document.hidden) {
+      if (!state.musicOn || !state.bgmActive || document.hidden || state.isLocked) {
         return;
       }
       var idx = state.bgmStep % BGM_MELODY.length;
@@ -527,12 +528,15 @@
 
   function shuffleRemainingValues() {
     var vals = [];
+    var els = [];
     var spots = [];
     var r, c, i;
+    var hasEls = (state.elGrid && state.elGrid.length === state.totalR);
     for (r = 1; r <= state.rows; r++) {
       for (c = 1; c <= state.cols; c++) {
         if (state.grid[r][c] !== -1) {
           vals.push(state.grid[r][c]);
+          els.push(hasEls ? state.elGrid[r][c] : null);
           spots.push({ r: r, c: c });
         }
       }
@@ -541,79 +545,108 @@
       return;
     }
 
+    // Shuffle indices so each value stays paired with its exact DOM element (zero SVG re-parse!)
+    var indices = [];
+    for (i = 0; i < vals.length; i++) {
+      indices.push(i);
+    }
+
     var attempt = 0;
     do {
-      shuffleArray(vals);
+      shuffleArray(indices);
       for (i = 0; i < spots.length; i++) {
-        state.grid[spots[i].r][spots[i].c] = vals[i];
+        state.grid[spots[i].r][spots[i].c] = vals[indices[i]];
+        if (hasEls) {
+          state.elGrid[spots[i].r][spots[i].c] = els[indices[i]];
+        }
       }
       attempt++;
     } while (!findAnyValidPair() && attempt < 25);
 
-    // Failsafe guarantee: if random shuffle somehow still has no pair, swap two matching tiles next to each other
+    // Failsafe guarantee: swap two matching tiles next to each other (keeping el paired with val)
     if (!findAnyValidPair() && spots.length >= 2) {
-      var targetVal = vals[0];
+      var targetVal = state.grid[spots[0].r][spots[0].c];
       var matchSpotIdx = -1;
-      for (i = 1; i < vals.length; i++) {
-        if (vals[i] === targetVal) {
+      for (i = 1; i < spots.length; i++) {
+        if (state.grid[spots[i].r][spots[i].c] === targetVal) {
           matchSpotIdx = i;
           break;
         }
       }
       if (matchSpotIdx > 1) {
-        var tmp = state.grid[spots[1].r][spots[1].c];
-        state.grid[spots[1].r][spots[1].c] = targetVal;
-        state.grid[spots[matchSpotIdx].r][spots[matchSpotIdx].c] = tmp;
+        var rA = spots[1].r, cA = spots[1].c;
+        var rB = spots[matchSpotIdx].r, cB = spots[matchSpotIdx].c;
+        var tmpV = state.grid[rA][cA];
+        state.grid[rA][cA] = state.grid[rB][cB];
+        state.grid[rB][cB] = tmpV;
+        if (hasEls) {
+          var tmpE = state.elGrid[rA][cA];
+          state.elGrid[rA][cA] = state.elGrid[rB][cB];
+          state.elGrid[rB][cB] = tmpE;
+        }
       }
     }
   }
 
-  /* ---------- Gravity Shifting Rules ---------- */
+  /* ---------- Gravity Shifting Rules (Moves val + DOM el together) ---------- */
   function applyGravity() {
     var mode = currentGravity().id;
     if (mode === 'none') {
       return;
     }
     var r, c, list, i, mid;
+    var hasEls = (state.elGrid && state.elGrid.length === state.totalR);
 
     if (mode === 'down') {
       for (c = 1; c <= state.cols; c++) {
         list = [];
         for (r = state.rows; r >= 1; r--) {
-          if (state.grid[r][c] !== -1) { list.push(state.grid[r][c]); }
+          if (state.grid[r][c] !== -1) {
+            list.push({ v: state.grid[r][c], e: hasEls ? state.elGrid[r][c] : null });
+          }
         }
         for (r = state.rows, i = 0; r >= 1; r--, i++) {
-          state.grid[r][c] = (i < list.length) ? list[i] : -1;
+          state.grid[r][c] = (i < list.length) ? list[i].v : -1;
+          if (hasEls) { state.elGrid[r][c] = (i < list.length) ? list[i].e : null; }
         }
       }
     } else if (mode === 'up') {
       for (c = 1; c <= state.cols; c++) {
         list = [];
         for (r = 1; r <= state.rows; r++) {
-          if (state.grid[r][c] !== -1) { list.push(state.grid[r][c]); }
+          if (state.grid[r][c] !== -1) {
+            list.push({ v: state.grid[r][c], e: hasEls ? state.elGrid[r][c] : null });
+          }
         }
         for (r = 1, i = 0; r <= state.rows; r++, i++) {
-          state.grid[r][c] = (i < list.length) ? list[i] : -1;
+          state.grid[r][c] = (i < list.length) ? list[i].v : -1;
+          if (hasEls) { state.elGrid[r][c] = (i < list.length) ? list[i].e : null; }
         }
       }
     } else if (mode === 'left') {
       for (r = 1; r <= state.rows; r++) {
         list = [];
         for (c = 1; c <= state.cols; c++) {
-          if (state.grid[r][c] !== -1) { list.push(state.grid[r][c]); }
+          if (state.grid[r][c] !== -1) {
+            list.push({ v: state.grid[r][c], e: hasEls ? state.elGrid[r][c] : null });
+          }
         }
         for (c = 1, i = 0; c <= state.cols; c++, i++) {
-          state.grid[r][c] = (i < list.length) ? list[i] : -1;
+          state.grid[r][c] = (i < list.length) ? list[i].v : -1;
+          if (hasEls) { state.elGrid[r][c] = (i < list.length) ? list[i].e : null; }
         }
       }
     } else if (mode === 'right') {
       for (r = 1; r <= state.rows; r++) {
         list = [];
         for (c = state.cols; c >= 1; c--) {
-          if (state.grid[r][c] !== -1) { list.push(state.grid[r][c]); }
+          if (state.grid[r][c] !== -1) {
+            list.push({ v: state.grid[r][c], e: hasEls ? state.elGrid[r][c] : null });
+          }
         }
         for (c = state.cols, i = 0; c >= 1; c--, i++) {
-          state.grid[r][c] = (i < list.length) ? list[i] : -1;
+          state.grid[r][c] = (i < list.length) ? list[i].v : -1;
+          if (hasEls) { state.elGrid[r][c] = (i < list.length) ? list[i].e : null; }
         }
       }
     } else if (mode === 'center') {
@@ -622,22 +655,28 @@
         var leftList = [];
         var rightList = [];
         for (c = mid; c >= 1; c--) {
-          if (state.grid[r][c] !== -1) { leftList.push(state.grid[r][c]); }
+          if (state.grid[r][c] !== -1) {
+            leftList.push({ v: state.grid[r][c], e: hasEls ? state.elGrid[r][c] : null });
+          }
         }
         for (c = mid + 1; c <= state.cols; c++) {
-          if (state.grid[r][c] !== -1) { rightList.push(state.grid[r][c]); }
+          if (state.grid[r][c] !== -1) {
+            rightList.push({ v: state.grid[r][c], e: hasEls ? state.elGrid[r][c] : null });
+          }
         }
         for (c = mid, i = 0; c >= 1; c--, i++) {
-          state.grid[r][c] = (i < leftList.length) ? leftList[i] : -1;
+          state.grid[r][c] = (i < leftList.length) ? leftList[i].v : -1;
+          if (hasEls) { state.elGrid[r][c] = (i < leftList.length) ? leftList[i].e : null; }
         }
         for (c = mid + 1, i = 0; c <= state.cols; c++, i++) {
-          state.grid[r][c] = (i < rightList.length) ? rightList[i] : -1;
+          state.grid[r][c] = (i < rightList.length) ? rightList[i].v : -1;
+          if (hasEls) { state.elGrid[r][c] = (i < rightList.length) ? rightList[i].e : null; }
         }
       }
     }
   }
 
-  /* ---------- Layout & Rendering ---------- */
+  /* ---------- Layout & Zero-Reparse Rendering ---------- */
   function computeBoardLayout() {
     var rect = boardArea.getBoundingClientRect();
     var framePad = window.innerWidth <= 560 ? 14 : 24;
@@ -689,16 +728,25 @@
     return { x: x, y: y };
   }
 
-  function renderBoard() {
+  function buildBoardDOM() {
     computeBoardLayout();
     tileLayer.innerHTML = '';
     state.tileEls = {};
+    state.elGrid = [];
     clearLine();
 
     var ts = state.tileSize;
     var size = ts - state.gap;
     var offset = Math.floor(state.gap / 2);
+    var frag = document.createDocumentFragment();
     var r, c, animalIdx, animal, btn;
+
+    for (r = 0; r < state.totalR; r++) {
+      state.elGrid[r] = [];
+      for (c = 0; c < state.totalC; c++) {
+        state.elGrid[r][c] = null;
+      }
+    }
 
     for (r = 1; r <= state.rows; r++) {
       for (c = 1; c <= state.cols; c++) {
@@ -719,13 +767,50 @@
         btn.style.height = size + 'px';
         btn.style.backgroundColor = animal.bg;
         btn.innerHTML = animal.svg;
-        btn.addEventListener('click', onTileTap);
-        tileLayer.appendChild(btn);
+        frag.appendChild(btn);
+        state.elGrid[r][c] = btn;
+        state.tileEls[keyOf(r, c)] = btn;
+      }
+    }
+    // Single batch DOM insertion (fast on iOS 9!)
+    tileLayer.appendChild(frag);
+  }
+
+  // Fast incremental sync: NEVER parses SVG or destroys DOM nodes!
+  function syncBoardPositions(recomputeLayout) {
+    if (!state.elGrid || state.elGrid.length !== state.totalR) {
+      buildBoardDOM();
+      return;
+    }
+    if (recomputeLayout) {
+      computeBoardLayout();
+    }
+    var ts = state.tileSize;
+    var size = ts - state.gap;
+    var offset = Math.floor(state.gap / 2);
+    var r, c, btn, newLeft, newTop;
+    state.tileEls = {};
+
+    for (r = 1; r <= state.rows; r++) {
+      for (c = 1; c <= state.cols; c++) {
+        btn = state.elGrid[r][c];
+        if (state.grid[r][c] === -1 || !btn) {
+          continue;
+        }
+        newLeft = (state.padX + (c - 1) * ts + offset) + 'px';
+        newTop = (state.padY + (r - 1) * ts + offset) + 'px';
+        if (btn.style.left !== newLeft) { btn.style.left = newLeft; }
+        if (btn.style.top !== newTop) { btn.style.top = newTop; }
+        if (recomputeLayout) {
+          btn.style.width = size + 'px';
+          btn.style.height = size + 'px';
+        }
+        if (btn.getAttribute('data-r') !== String(r)) { btn.setAttribute('data-r', String(r)); }
+        if (btn.getAttribute('data-c') !== String(c)) { btn.setAttribute('data-c', String(c)); }
         state.tileEls[keyOf(r, c)] = btn;
       }
     }
 
-    // Re-apply selection / hint classes if present
     if (state.selected) {
       var selEl = state.tileEls[keyOf(state.selected.r, state.selected.c)];
       if (selEl) {
@@ -735,6 +820,10 @@
       }
     }
     applyHintClasses();
+  }
+
+  function renderBoard() {
+    syncBoardPositions(false);
   }
 
   function clearLine() {
@@ -958,7 +1047,7 @@
       if (!active.length && !state.isLocked) {
         clearLine();
       }
-    }, 28);
+    }, 34);
   }
 
   function spawnSparkleBurst(x, y, count) {
@@ -966,20 +1055,20 @@
     var i, angle, speed;
     for (i = 0; i < count; i++) {
       angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-      speed = 2.6 + Math.random() * 4.5;
+      speed = 2.6 + Math.random() * 4.2;
       state.particles.push({
         x: x,
         y: y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 1.2,
-        g: 0.16,
-        r: 4 + Math.random() * 6,
+        g: 0.18,
+        r: 4 + Math.random() * 5.5,
         rot: Math.random() * Math.PI,
         vr: (Math.random() - 0.5) * 0.25,
         color: palette[i % palette.length],
         star: (i % 2 === 0),
         life: 1,
-        decay: 0.045 + Math.random() * 0.025
+        decay: 0.06 + Math.random() * 0.025
       });
     }
     startParticleLoop();
@@ -989,7 +1078,7 @@
     var palette = ['#FFD43B', '#FF70A6', '#54C6EB', '#4ED077', '#FF9E44', '#A78BFA'];
     var w = lineCanvas.width || 600;
     var i;
-    for (i = 0; i < 34; i++) {
+    for (i = 0; i < 22; i++) {
       state.particles.push({
         x: Math.random() * w,
         y: -10 - Math.random() * 80,
@@ -1002,7 +1091,7 @@
         color: palette[i % palette.length],
         star: (i % 3 !== 0),
         life: 1,
-        decay: 0.016 + Math.random() * 0.01
+        decay: 0.022 + Math.random() * 0.01
       });
     }
     startParticleLoop();
@@ -1060,27 +1149,27 @@
     }
   }
 
-  function onTileTap(e) {
-    if (state.isLocked) {
+  function handleTileElement(tileEl) {
+    if (state.isLocked || !tileEl) {
       return;
     }
     ensureAudio();
     startBGM();
-    var r = parseInt(e.currentTarget.getAttribute('data-r'), 10);
-    var c = parseInt(e.currentTarget.getAttribute('data-c'), 10);
+    var r = parseInt(tileEl.getAttribute('data-r'), 10);
+    var c = parseInt(tileEl.getAttribute('data-c'), 10);
     if (isNaN(r) || isNaN(c) || state.grid[r][c] === -1) {
       return;
     }
 
     if (!state.selected) {
       state.selected = { r: r, c: c };
-      e.currentTarget.className = 'onet-tile selected';
+      tileEl.className = 'onet-tile selected';
       sfxSelect();
       return;
     }
 
     if (state.selected.r === r && state.selected.c === c) {
-      e.currentTarget.className = 'onet-tile';
+      tileEl.className = 'onet-tile';
       state.selected = null;
       sfxSelect();
       return;
@@ -1095,21 +1184,20 @@
       var prevEl = state.tileEls[keyOf(r1, c1)];
       if (sameAnimal) {
         // Gentle wiggle feedback when same animal is blocked by >2 turns
-        var curEl = e.currentTarget;
         if (prevEl) { prevEl.className = 'onet-tile shake'; }
-        curEl.className = 'onet-tile shake';
+        tileEl.className = 'onet-tile shake';
         state.selected = null;
         sfxWrong();
         setTimeout(function () {
           if (prevEl && prevEl.className === 'onet-tile shake') { prevEl.className = 'onet-tile'; }
-          if (curEl && curEl.className === 'onet-tile shake') { curEl.className = 'onet-tile'; }
+          if (tileEl && tileEl.className === 'onet-tile shake') { tileEl.className = 'onet-tile'; }
         }, 360);
         return;
       }
       // Switch selection cleanly to newly tapped tile so kids don't get stuck
       if (prevEl) { prevEl.className = 'onet-tile'; }
       state.selected = { r: r, c: c };
-      e.currentTarget.className = 'onet-tile selected';
+      tileEl.className = 'onet-tile selected';
       sfxWrong();
       return;
     }
@@ -1145,8 +1233,8 @@
     var midY = (p1.y + p2.y) / 2;
 
     drawMatchPath(path);
-    spawnSparkleBurst(p1.x, p1.y, 8);
-    spawnSparkleBurst(p2.x, p2.y, 8);
+    spawnSparkleBurst(p1.x, p1.y, 5);
+    spawnSparkleBurst(p2.x, p2.y, 5);
 
     // Floating score / combo praise popup
     if (state.combo >= 5) {
@@ -1171,6 +1259,12 @@
     setTimeout(function () {
       state.grid[r1][c1] = -1;
       state.grid[r][c] = -1;
+      if (el1) { el1.style.display = 'none'; }
+      if (el2) { el2.style.display = 'none'; }
+      if (state.elGrid && state.elGrid[r1]) { state.elGrid[r1][c1] = null; }
+      if (state.elGrid && state.elGrid[r]) { state.elGrid[r][c] = null; }
+      delete state.tileEls[keyOf(r1, c1)];
+      delete state.tileEls[keyOf(r, c)];
       state.remaining -= 2;
       clearLine();
 
@@ -1192,20 +1286,25 @@
         return;
       }
 
-      applyGravity();
+      var hasGravity = (currentGravity().id !== 'none');
+      if (hasGravity) {
+        applyGravity();
+      }
 
       var autoShuffled = false;
       if (!findAnyValidPair()) {
         shuffleRemainingValues();
         autoShuffled = true;
       }
-      renderBoard();
+      if (hasGravity || autoShuffled) {
+        syncBoardPositions(false);
+      }
       state.isLocked = false;
       if (autoShuffled) {
         sfxShuffle();
         showToast('Hết nước! Tự động đảo hình', 1400);
       }
-    }, 260);
+    }, 240);
   }
 
   /* ---------- Start / Reset / Level ---------- */
@@ -1229,11 +1328,12 @@
     state.combo = 0;
     state.isLocked = false;
     state.lastMatchTime = 0;
+    state.elGrid = null;
     stopComboBar();
 
     buildGridData();
     updateHUD();
-    renderBoard();
+    buildBoardDOM();
     startTimer();
     startBGM();
     logDebug('Level ' + state.level + ' (' + state.rows + 'x' + state.cols + ') ' + currentGravity().id);
@@ -1262,29 +1362,104 @@
     optTimed.className = (state.timedMode) ? 'seg-btn active' : 'seg-btn';
   }
 
+  /* ---------- Zero-Delay Touch Helper (eliminates 300ms lag on iOS 9) ---------- */
+  var lastTouchTapAt = 0;
+
+  var supportsPassive = false;
+  try {
+    var passiveTest = Object.defineProperty({}, 'passive', {
+      get: function () {
+        supportsPassive = true;
+        return false;
+      }
+    });
+    window.addEventListener('testPassive', null, passiveTest);
+    window.removeEventListener('testPassive', null, passiveTest);
+  } catch (e) {
+    supportsPassive = false;
+  }
+
+  function addTouchStartFast(el, fn) {
+    if (supportsPassive) {
+      el.addEventListener('touchstart', fn, { passive: false });
+    } else {
+      el.addEventListener('touchstart', fn, false);
+    }
+  }
+
+  function bindFastTap(el, handler) {
+    if (!el) {
+      return;
+    }
+    addTouchStartFast(el, function (e) {
+      e.preventDefault();
+      lastTouchTapAt = new Date().getTime();
+      handler(e);
+    });
+    el.addEventListener('click', function (e) {
+      if (new Date().getTime() - lastTouchTapAt < 450) {
+        return;
+      }
+      handler(e);
+    });
+  }
+
+  function findTileAncestor(node) {
+    var cur = node;
+    var depth = 0;
+    while (cur && cur !== tileLayer && depth < 4) {
+      if (cur.getAttribute && cur.getAttribute('data-r') !== null) {
+        return cur;
+      }
+      cur = cur.parentNode;
+      depth++;
+    }
+    return null;
+  }
+
   function bindEvents() {
-    optEasy.addEventListener('click', function () {
+    // Single delegated zero-delay listener for ALL 48/96 tiles!
+    addTouchStartFast(tileLayer, function (e) {
+      var tile = findTileAncestor(e.target);
+      if (!tile) {
+        return;
+      }
+      e.preventDefault();
+      lastTouchTapAt = new Date().getTime();
+      handleTileElement(tile);
+    });
+    tileLayer.addEventListener('click', function (e) {
+      if (new Date().getTime() - lastTouchTapAt < 450) {
+        return;
+      }
+      var tile = findTileAncestor(e.target);
+      if (tile) {
+        handleTileElement(tile);
+      }
+    });
+
+    bindFastTap(optEasy, function () {
       state.difficulty = 'easy';
       updateMenuToggles();
       sfxSelect();
     });
-    optMedium.addEventListener('click', function () {
+    bindFastTap(optMedium, function () {
       state.difficulty = 'medium';
       updateMenuToggles();
       sfxSelect();
     });
-    optRelax.addEventListener('click', function () {
+    bindFastTap(optRelax, function () {
       state.timedMode = false;
       updateMenuToggles();
       sfxSelect();
     });
-    optTimed.addEventListener('click', function () {
+    bindFastTap(optTimed, function () {
       state.timedMode = true;
       updateMenuToggles();
       sfxSelect();
     });
 
-    btnPlay.addEventListener('click', function () {
+    bindFastTap(btnPlay, function () {
       state.bgmActive = true;
       ensureAudio();
       sfxMatch(1);
@@ -1292,7 +1467,7 @@
       startNewGame();
     });
 
-    btnHome.addEventListener('click', function () {
+    bindFastTap(btnHome, function () {
       stopTimer();
       stopComboBar();
       saveBestScore();
@@ -1300,7 +1475,7 @@
       sfxSelect();
     });
 
-    btnHint.addEventListener('click', function () {
+    bindFastTap(btnHint, function () {
       if (state.isLocked || state.hintsLeft <= 0 || state.remaining <= 0) {
         return;
       }
@@ -1308,7 +1483,7 @@
       var pair = findAnyValidPair();
       if (!pair) {
         shuffleRemainingValues();
-        renderBoard();
+        syncBoardPositions(false);
         pair = findAnyValidPair();
       }
       if (pair) {
@@ -1321,7 +1496,7 @@
       }
     });
 
-    btnShuffle.addEventListener('click', function () {
+    bindFastTap(btnShuffle, function () {
       if (state.isLocked || state.shufflesLeft <= 0 || state.remaining <= 0) {
         return;
       }
@@ -1329,30 +1504,28 @@
       state.selected = null;
       state.shufflesLeft--;
       shuffleRemainingValues();
-      renderBoard();
+      syncBoardPositions(false);
       updateHUD();
       sfxShuffle();
       showToast('Đã đảo hình!', 900);
     });
 
-    if (btnMusic) {
-      btnMusic.addEventListener('click', function () {
-        state.musicOn = !state.musicOn;
-        updateMusicUI();
-        try {
-          window.localStorage.setItem('noiThuVuiVe_v1_music', state.musicOn ? '1' : '0');
-        } catch (e) {}
-        if (state.musicOn) {
-          state.bgmActive = true;
-          startBGM();
-          sfxSelect();
-        } else {
-          stopBGM();
-        }
-      });
-    }
+    bindFastTap(btnMusic, function () {
+      state.musicOn = !state.musicOn;
+      updateMusicUI();
+      try {
+        window.localStorage.setItem('noiThuVuiVe_v1_music', state.musicOn ? '1' : '0');
+      } catch (e) {}
+      if (state.musicOn) {
+        state.bgmActive = true;
+        startBGM();
+        sfxSelect();
+      } else {
+        stopBGM();
+      }
+    });
 
-    btnSound.addEventListener('click', function () {
+    bindFastTap(btnSound, function () {
       state.soundOn = !state.soundOn;
       soundIcon.className = 'btn-icon ' + (state.soundOn ? 'icon-sound-on' : 'icon-sound-off');
       try {
@@ -1363,29 +1536,29 @@
       }
     });
 
-    btnNextLevel.addEventListener('click', function () {
+    bindFastTap(btnNextLevel, function () {
       hideModal(winModal);
       state.level++;
       startLevel();
       sfxShuffle();
     });
-    btnWinMenu.addEventListener('click', function () {
+    bindFastTap(btnWinMenu, function () {
       hideModal(winModal);
       showModal(startModal);
     });
 
-    btnRetry.addEventListener('click', function () {
+    bindFastTap(btnRetry, function () {
       hideModal(loseModal);
       startNewGame();
       sfxShuffle();
     });
-    btnLoseMenu.addEventListener('click', function () {
+    bindFastTap(btnLoseMenu, function () {
       hideModal(loseModal);
       showModal(startModal);
     });
 
     if (btnStartSplash && splashScreen) {
-      btnStartSplash.addEventListener('click', function () {
+      bindFastTap(btnStartSplash, function () {
         state.bgmActive = true;
         ensureAudio();
         sfxWin();
@@ -1410,14 +1583,14 @@
       if (resizeTimer) { clearTimeout(resizeTimer); }
       resizeTimer = setTimeout(function () {
         if (state.remaining > 0) {
-          renderBoard();
+          syncBoardPositions(true);
         }
       }, 100);
     });
     window.addEventListener('orientationchange', function () {
       setTimeout(function () {
         if (state.remaining > 0) {
-          renderBoard();
+          syncBoardPositions(true);
         }
       }, 200);
     });

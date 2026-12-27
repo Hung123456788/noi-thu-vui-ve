@@ -3,7 +3,7 @@
    Offline cache for iPad mini 2/3/4 (iOS 11.3+) & modern browsers
    ===================================================== */
 
-var CACHE_NAME = 'noi-thu-v3';
+var CACHE_NAME = 'noi-thu-v4';
 var ASSETS = [
   './',
   'index.html',

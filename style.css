@@ -380,7 +380,7 @@ button {
   padding: 3px;
   background-color: #FFFFFF;
   border: 2px solid #D9C3A3;
-  box-shadow: 0 3px 0 #BEA581, 0 4px 6px rgba(59, 43, 32, 0.14);
+  box-shadow: 0 3px 0 #BEA581;
   display: -webkit-box;
   display: -webkit-flex;
   display: flex;
@@ -392,8 +392,10 @@ button {
   justify-content: center;
   cursor: pointer;
   z-index: 2;
-  -webkit-transition: -webkit-transform 0.1s ease, opacity 0.18s ease;
-  transition: transform 0.1s ease, opacity 0.18s ease;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  -webkit-transition: -webkit-transform 0.08s ease, opacity 0.16s ease;
+  transition: transform 0.08s ease, opacity 0.16s ease;
 }
 
 .onet-tile svg {
@@ -406,7 +408,7 @@ button {
 .onet-tile.selected {
   z-index: 6;
   border: 3px solid #FF9F1C;
-  box-shadow: 0 0 0 4px #FFE169, 0 4px 10px rgba(235, 130, 0, 0.35);
+  box-shadow: 0 0 0 3px #FFE169;
   -webkit-transform: scale(1.06);
   transform: scale(1.06);
 }
@@ -414,26 +416,26 @@ button {
 .onet-tile.hint {
   z-index: 5;
   border: 3px solid #3CB865;
-  box-shadow: 0 0 0 4px #A7F3B5, 0 4px 10px rgba(46, 163, 85, 0.4);
-  -webkit-animation: hintPulse 0.85s ease-in-out infinite alternate;
-  animation: hintPulse 0.85s ease-in-out infinite alternate;
+  box-shadow: 0 0 0 4px #A7F3B5;
+  -webkit-animation: hintPulse 0.8s ease-in-out infinite alternate;
+  animation: hintPulse 0.8s ease-in-out infinite alternate;
 }
 
 .onet-tile.matched {
   z-index: 7;
   opacity: 0;
-  -webkit-transform: scale(0.45);
-  transform: scale(0.45);
+  -webkit-transform: scale(0.5);
+  transform: scale(0.5);
   pointer-events: none;
 }
 
 @-webkit-keyframes hintPulse {
-  from { -webkit-transform: scale(1); }
-  to { -webkit-transform: scale(1.08); }
+  from { opacity: 0.78; }
+  to { opacity: 1; }
 }
 @keyframes hintPulse {
-  from { transform: scale(1); }
-  to { transform: scale(1.08); }
+  from { opacity: 0.78; }
+  to { opacity: 1; }
 }
 
 .toast {
