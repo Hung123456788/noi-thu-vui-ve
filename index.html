@@ -29,6 +29,9 @@
           <span class="stat-lbl">Điểm</span>
           <span id="hudScore" class="stat-val">0</span>
           <span id="comboBadge" class="combo-badge hidden">x2</span>
+          <div id="comboBarWrap" class="combo-bar-wrap hidden">
+            <div id="comboBarFill" class="combo-bar-fill"></div>
+          </div>
         </div>
       </div>
 
@@ -48,7 +51,10 @@
           <span class="btn-lbl">Đảo</span>
           <span id="shuffleCount" class="badge-num">3</span>
         </button>
-        <button id="btnSound" class="icon-btn" type="button" aria-label="Âm thanh" title="Âm thanh">
+        <button id="btnMusic" class="icon-btn" type="button" aria-label="Nhạc nền" title="Nhạc nền">
+          <span id="musicIcon" class="btn-icon icon-music-on"></span>
+        </button>
+        <button id="btnSound" class="icon-btn" type="button" aria-label="Hiệu ứng âm thanh" title="Hiệu ứng">
           <span id="soundIcon" class="btn-icon icon-sound-on"></span>
         </button>
       </div>
@@ -60,6 +66,7 @@
         <div id="boardInner">
           <div id="tileLayer"></div>
           <canvas id="lineCanvas"></canvas>
+          <div id="fxLayer" class="fx-layer"></div>
           <div id="toast" class="toast hidden"></div>
         </div>
       </div>
@@ -109,7 +116,7 @@
     <!-- Level Clear Modal -->
     <div id="winModal" class="modal-backdrop hidden">
       <div class="popup-card">
-        <div class="popup-stars">
+        <div id="winStars" class="popup-stars">
           <span class="star-svg"></span>
           <span class="star-svg star-mid"></span>
           <span class="star-svg"></span>

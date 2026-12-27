@@ -927,3 +927,127 @@ button {
   }
 }
 
+/* ---------- Music Icons ---------- */
+.icon-music-on {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D95338' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V5l11-2v13'/%3E%3Ccircle cx='6' cy='18' r='3' fill='%23D95338'/%3E%3Ccircle cx='17' cy='16' r='3' fill='%23D95338'/%3E%3C/svg%3E");
+}
+
+.icon-music-off {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23998272' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V5l11-2v13'/%3E%3Ccircle cx='6' cy='18' r='3' fill='%23998272'/%3E%3Ccircle cx='17' cy='16' r='3' fill='%23998272'/%3E%3Cline x1='3' y1='3' x2='21' y2='21' stroke='%23998272' stroke-width='2.4'/%3E%3C/svg%3E");
+}
+
+/* ---------- Combo Streak Bar ---------- */
+.combo-bar-wrap {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -6px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: rgba(59, 43, 32, 0.16);
+  overflow: hidden;
+}
+
+.combo-bar-fill {
+  height: 100%;
+  width: 100%;
+  background-color: #FF8C32;
+  background-image: -webkit-linear-gradient(left, #FFD43B 0%, #F04E45 100%);
+  background-image: linear-gradient(to right, #FFD43B 0%, #F04E45 100%);
+  -webkit-transition: width 0.12s linear;
+  transition: width 0.12s linear;
+}
+
+/* ---------- Floating Score & Praise Popups ---------- */
+.fx-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 16;
+  overflow: hidden;
+}
+
+.float-pop {
+  position: absolute;
+  font-size: 19px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background-color: #E8590C;
+  border: 2px solid #FFFFFF;
+  border-radius: 16px;
+  padding: 3px 11px;
+  box-shadow: 0 3px 0 #A63400, 0 6px 12px rgba(59, 43, 32, 0.25);
+  white-space: nowrap;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+  -webkit-animation: floatUpFade 0.95s ease-out forwards;
+  animation: floatUpFade 0.95s ease-out forwards;
+}
+
+.float-pop.pop-bonus {
+  font-size: 15px;
+  color: #FFFFFF;
+  background-color: #2B9D4F;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 0 #1B6B34, 0 5px 10px rgba(33, 120, 61, 0.28);
+}
+
+.float-pop.pop-praise {
+  font-size: 21px;
+  color: #FFF9C4;
+  background-color: #D6336C;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 0 #941E48, 0 6px 14px rgba(148, 30, 72, 0.3);
+}
+
+@-webkit-keyframes floatUpFade {
+  0% { opacity: 0; -webkit-transform: translate(-50%, -20%) scale(0.65); }
+  20% { opacity: 1; -webkit-transform: translate(-50%, -55%) scale(1.12); }
+  100% { opacity: 0; -webkit-transform: translate(-50%, -155%) scale(0.96); }
+}
+
+@keyframes floatUpFade {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.65); }
+  20% { opacity: 1; transform: translate(-50%, -55%) scale(1.12); }
+  100% { opacity: 0; transform: translate(-50%, -155%) scale(0.96); }
+}
+
+/* ---------- Tile Shake (Blocked Same-Animal) ---------- */
+.onet-tile.shake {
+  border: 3px solid #E8554E;
+  -webkit-animation: tileShake 0.34s ease;
+  animation: tileShake 0.34s ease;
+}
+
+@-webkit-keyframes tileShake {
+  0%, 100% { -webkit-transform: translateX(0); }
+  20% { -webkit-transform: translateX(-5px); }
+  45% { -webkit-transform: translateX(5px); }
+  70% { -webkit-transform: translateX(-4px); }
+  90% { -webkit-transform: translateX(3px); }
+}
+
+@keyframes tileShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-4px); }
+  90% { transform: translateX(3px); }
+}
+
+/* ---------- Dynamic Stars ---------- */
+.star-svg.dim {
+  opacity: 0.25;
+}
+
+/* ---------- Music Button Glow when Playing ---------- */
+#btnMusic.music-active {
+  background-color: #FFF4EB;
+  border-color: #F2A579;
+  box-shadow: 0 3px 0 #D88A5E, 0 4px 8px rgba(217, 83, 56, 0.16);
+}
+
+
